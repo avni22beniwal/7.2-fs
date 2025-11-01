@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Redux Toolkit Shopping Cart</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+<script src="https://unpkg.com/@reduxjs/toolkit@2.1.0/dist/redux-toolkit.umd.js" crossorigin></script>
+<script src="https://unpkg.com/react-redux@8.1.2/dist/react-redux.js" crossorigin></script>
+<script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { configureStore, createSlice } = window.RTK;
+const { Provider, useDispatch, useSelector } = window.ReactRedux;
+
+const cartSlice = createSlice({
+  name: "cart",
+  initialState: { items: [] },
+  reducers: {
+    addToCart: (state, action) => {
+      const item = state.items.find(i => i.id === action.payload.id);
+      if (item) item.quantity += 1;
+      else state.items.push({ ...action.payload, quantity: 1 });
+    },
+    removeFromCart: (state, action) => {
+      state.items = state.items.filter(i => i.id !== action.payload);
+    },
+    updateQuantity: (state, action) => {
+      const item = state.items.find(i => i.id === action.payload.id);
+      if (item) item.quantity = action.payload.quantity;
+    }
+  }
+});
+
+const store = configureStore({ reducer: { cart: cartSlice.reducer } });
+const { addToCart, removeFromCart, updateQuantity } = cartSlice.actions;
+
+function ProductList() {
+  const products = [
+    { id: 1, name: "Laptop", price: 75000 },
+    { id: 2, name: "Phone", price: 30000 },
+    { id: 3, name: "Headphones", price: 2500 }
+  ];
+  const dispatch = useDispatch();
+  return (
+    <div style={{textAlign:"center",marginTop:"20px"}}>
+      <h2>Products</h2>
+      <div style={{display:"flex",justifyContent:"center",gap:"20px"}}>
+        {products.map(p => (
+          <div key={p.id} style={{border:"1px solid #ccc",padding:"15px",borderRadius:"10px"}}>
+            <h3>{p.name}</h3>
+            <p>₹{p.price}</p>
+            <button onClick={()=>dispatch(addToCart(p))}>Add to Cart</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Cart() {
+  const items = useSelector(state => state.cart.items);
+  const dispatch = useDispatch();
+  const total = items.reduce((sum,i)=>sum+i.price*i.quantity,0);
+  return (
+    <div style={{textAlign:"center",marginTop:"30px"}}>
+      <h2>🛒 Cart</h2>
+      {items.length===0 && <p>No items in cart</p>}
+      {items.map(i=>(
+        <div key={i.id} style={{margin:"10px auto",width:"300px",border:"1px solid #ccc",padding:"10px",borderRadius:"10px"}}>
+          <h4>{i.name}</h4>
+          <p>₹{i.price} × 
+            <input type="number" value={i.quantity} min="1" style={{width:"50px",margin:"0 5px"}}
+              onChange={e=>dispatch(updateQuantity({id:i.id,quantity:Number(e.target.value)}))}/> = ₹{i.price*i.quantity}
+          </p>
+          <button onClick={()=>dispatch(removeFromCart(i.id))}>Remove</button>
+        </div>
+      ))}
+      <h3>Total: ₹{total}</h3>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Provider store={store}>
+      <div style={{fontFamily:"Arial",padding:"20px"}}>
+        <h1 style={{textAlign:"center"}}>Redux Toolkit Shopping Cart</h1>
+        <ProductList/>
+        <Cart/>
+      </div>
+    </Provider>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
